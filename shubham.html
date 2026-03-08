@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apni Dukaan - PWA Experiment 9</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; background-color: #f4f4f4; text-align: center; }
+        header { background: #232f3e; color: white; padding: 20px; font-size: 26px; font-weight: bold; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+        .container { display: flex; flex-wrap: wrap; justify-content: center; padding: 25px; gap: 20px; }
+        .card { background: white; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); width: 280px; padding: 15px; transition: 0.3s ease-in-out; }
+        .card:hover { transform: translateY(-5px); box-shadow: 0 8px 15px rgba(0,0,0,0.2); }
+        .card img { width: 100%; height: 200px; object-fit: contain; border-radius: 8px; }
+        .card h2 { font-size: 20px; color: #333; margin: 15px 0 10px; }
+        .price { color: #b12704; font-size: 22px; font-weight: bold; }
+        .buy-btn { background: #ffd814; border: 1px solid #fcd200; padding: 12px; width: 100%; border-radius: 25px; cursor: pointer; font-weight: bold; font-size: 16px; margin-top: 10px; }
+        .buy-btn:hover { background: #f7ca00; }
+    </style>
+</head>
+<body>
+
+    <header>
+        Apni Dukaan (E-commerce PWA)
+    </header>
+
+    <div class="container">
+        <div class="card">
+            <img src="phone.png" alt="Smartphone">
+            <h2>Redmi A5 Smartphone</h2>
+            <p class="price">₹15,000</p>
+            <button class="buy-btn" onclick="orderItem('Smartphone')">Buy Now</button>
+        </div>
+
+        <div class="card">
+            <img src="laptop.png" alt="Laptop">
+            <h2>Slim Laptop Pro</h2>
+            <p class="price">₹45,000</p>
+            <button class="buy-btn" onclick="orderItem('Laptop')">Buy Now</button>
+        </div>
+
+        <div class="card">
+            <img src="tablet.png" alt="Tablet">
+            <h2>Multimedia Tablet</h2>
+            <p class="price">₹22,000</p>
+            <button class="buy-btn" onclick="orderItem('Tablet')">Buy Now</button>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. SERVICE WORKER REGISTRATION ---
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                    .then(reg => console.log('SW Registered!', reg.scope))
+                    .catch(err => console.log('SW Failed!', err));
+            });
+        }
+
+        // --- 2. SYNC & PUSH FUNCTIONALITY ---
+        async function orderItem(itemName) {
+            // First, ask for Notification permission
+            const permission = await Notification.requestPermission();
+            
+            if (permission === 'granted') {
+                if ('serviceWorker' in navigator && 'SyncManager' in window) {
+                    navigator.serviceWorker.ready.then(reg => {
+                        // Register a sync event with tag 'sync-order'
+                        return reg.sync.register('sync-order');
+                    }).then(() => {
+                        console.log(`Sync registered for ${itemName}. Check Console.`);
+                        alert(`${itemName} order placed! (Offline orders will sync when online).`);
+                    }).catch(err => {
+                        console.log('Sync registration failed:', err);
+                        // Fallback message if sync fails
+                        alert(`${itemName} added to cart!`);
+                    });
+                } else {
+                    alert('Sync not supported. Item added normally.');
+                }
+            } else {
+                alert('Allow notifications to see Push and Sync results!');
+            }
+        }
+    </script>
+</body>
+</html>
